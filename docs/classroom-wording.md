@@ -60,17 +60,17 @@ Blockly 內建 zh-hant 語言包的用詞在 `editor/src/wording.js` 覆寫；�
 | `MATH_CHANGE_TITLE` | 修改 %1 自 %2 | 把 %1 加上 %2 |
 | `MATH_CHANGE_TOOLTIP` | 將數字加到變數「%1」。 | 把變數「%1」加上一個數字（用負數就是減掉）。 |
 | `CONTROLS_IF_MSG_THEN` | 執行 | 就 |
-| `CONTROLS_IF_MSG_ELSEIF` | 否則，如果 | 不然，如果 |
-| `CONTROLS_IF_MSG_ELSE` | 否則 | 不然 |
-| `CONTROLS_IF_ELSEIF_TITLE_ELSEIF` | 否則，如果 | 不然，如果 |
-| `CONTROLS_IF_ELSE_TITLE_ELSE` | 否則 | 不然 |
+| `CONTROLS_IF_MSG_ELSEIF` | 否則，如果 | 否則，如果 |
+| `CONTROLS_IF_MSG_ELSE` | 否則 | 否則 |
+| `CONTROLS_IF_ELSEIF_TITLE_ELSEIF` | 否則，如果 | 否則，如果 |
+| `CONTROLS_IF_ELSE_TITLE_ELSE` | 否則 | 否則 |
 | `CONTROLS_IF_TOOLTIP_1` | 當值為 true 時，執行一些陳述式。 | 如果條件是「是」，就做裡面的積木。 |
-| `CONTROLS_IF_TOOLTIP_2` | 如果值為 true 就執行第一塊陳述式，否則執行第二塊。 | 如果條件是「是」，就做第一組積木；不然就做第二組。 |
-| `CONTROLS_IF_TOOLTIP_3` | 如果第一個值為 true，則執行第一塊陳述式。否則，當第二個值為 true 時，則執行第二塊陳述式。 | 如果第一個條件是「是」，就做第一組積木；不然，如果第二個條件是「是」，就做第二組。 |
-| `CONTROLS_IF_TOOLTIP_4` | 如果第一個值為 true，則執行第一塊陳述式。否則當第二個值為 true 時，則執行第二塊陳述式。如果前幾個敘述都不為 true，則執行最後一塊陳述式。 | 如果第一個條件是「是」，就做第一組積木；不然，如果第二個條件是「是」，就做第二組；都不是的話，就做最後一組。 |
+| `CONTROLS_IF_TOOLTIP_2` | 如果值為 true 就執行第一塊陳述式，否則執行第二塊。 | 如果條件是「是」，就做第一組積木；否則就做第二組。 |
+| `CONTROLS_IF_TOOLTIP_3` | 如果第一個值為 true，則執行第一塊陳述式。否則，當第二個值為 true 時，則執行第二塊陳述式。 | 如果第一個條件是「是」，就做第一組積木；否則，如果第二個條件是「是」，就做第二組。 |
+| `CONTROLS_IF_TOOLTIP_4` | 如果第一個值為 true，則執行第一塊陳述式。否則當第二個值為 true 時，則執行第二塊陳述式。如果前幾個敘述都不為 true，則執行最後一塊陳述式。 | 如果第一個條件是「是」，就做第一組積木；否則，如果第二個條件是「是」，就做第二組；都不是的話，就做最後一組。 |
 | `CONTROLS_IF_IF_TOOLTIP` | 添加、刪除或重新排列各部份以重新配置這個「如果」區塊。 | 加上、拿掉或換順序，改變這個「如果」積木。 |
 | `CONTROLS_IF_ELSEIF_TOOLTIP` | 添加條件到「如果」區塊。 | 在「如果」積木裡多加一個條件。 |
-| `CONTROLS_IF_ELSE_TOOLTIP` | 添加一個最終、所有條件都執行的部份到「如果」區塊中。 | 在「如果」積木最後加上「不然」，上面的條件都不是時就做這裡。 |
+| `CONTROLS_IF_ELSE_TOOLTIP` | 添加一個最終、所有條件都執行的部份到「如果」區塊中。 | 在「如果」積木最後加上「否則」，上面的條件都不是時就做這裡。 |
 | `CONTROLS_REPEAT_TITLE` | 重複%1次 | 重複 %1 次 |
 | `CONTROLS_REPEAT_INPUT_DO` | 執行 | 做 |
 | `CONTROLS_REPEAT_TOOLTIP` | 重複執行某些陳述式多次。 | 把裡面的積木重複做好幾次。 |

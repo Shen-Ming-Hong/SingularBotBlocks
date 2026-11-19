@@ -1,14 +1,45 @@
+# Gradle / NeoForge build output
 .gradle/
 build/
-run/
-native-build/
-native-artifacts/
+/out/
+/bin/
+
+# Game directories created by runClient/runServer/GameTest and the smoke scripts
+/run/
+/run-*/
+/runs/
+
+# Native CEF/MCEF build work (scripts/native_browser.py)
+/native-build/
+/native-artifacts/
+
+# Editor (esbuild) dependencies
 node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# IDEs and editors
 .idea/
 *.iml
-*.log
-__pycache__/
-.DS_Store
-libs/
+.vscode/
+.project
+.classpath
+.settings/
+*.swp
+*~
 
-run-*/
+# Claude Code per-user settings (the shared .claude/settings.json stays tracked)
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and JVM crash dumps; build logs kept under docs/ as acceptance evidence stay tracked
+*.log
+hs_err_pid*
+!/docs/**/*.log
