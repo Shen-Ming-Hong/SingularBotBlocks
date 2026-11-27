@@ -317,6 +317,26 @@ public final class TeachingGameTests {
             .thenWaitUntil(()->h.assertTrue(h.getLevel().getBlockEntity(origin.above()) instanceof JuniorTurtleEntity,"Teacher remote movement pending"))
             .thenExecute(()->{h.getLevel().getServer().getPlayerList().deop(teacher.getGameProfile());h.getLevel().getServer().getPlayerList().remove(teacher);}).thenSucceed();
     }
+    @GameTest(template="empty",timeoutTicks=40)
+    public static void dropNamesTheFullContainerNotTheRobotsInventory(GameTestHelper h){
+        var t=place(h,new BlockPos(3,2,3));var origin=t.getBlockPos();var access=t.getAccess();
+        for(var side:new BlockPos[]{origin.relative(access.getDirection()),origin.above()}){
+            h.getLevel().setBlockAndUpdate(side,net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)h.getLevel().getBlockEntity(side);
+            for(int i=0;i<chest.getContainerSize();i++)chest.setItem(i,new ItemStack(Items.STONE,64));
+        }
+        access.getInventory().setItem(0,new ItemStack(Items.DIRT,2));access.setSelectedSlot(0);
+        var front=new dan200.computercraft.shared.turtle.core.TurtleDropCommand(dan200.computercraft.shared.turtle.core.InteractDirection.FORWARD,64).execute(access);
+        var up=new dan200.computercraft.shared.turtle.core.TurtleDropCommand(dan200.computercraft.shared.turtle.core.InteractDirection.UP,64).execute(access);
+        h.assertFalse(front.isSuccess(),"Drop into a full chest succeeded");
+        h.assertTrue("The container in front is full".equals(front.getErrorMessage()),"Front drop said: "+front.getErrorMessage());
+        h.assertTrue("The container above is full".equals(up.getErrorMessage()),"Up drop said: "+up.getErrorMessage());
+        h.assertTrue(access.getInventory().getItem(0).getCount()==2,"A failed drop lost items");
+        access.getInventory().setItem(0,ItemStack.EMPTY);
+        var empty=new dan200.computercraft.shared.turtle.core.TurtleDropCommand(dan200.computercraft.shared.turtle.core.InteractDirection.FORWARD,64).execute(access);
+        h.assertTrue("No items to drop".equals(empty.getErrorMessage()),"Empty slot drop said: "+empty.getErrorMessage());
+        h.succeed();
+    }
     @GameTest(template="empty",timeoutTicks=120)
     public static void collectedDropMakesRestorationFailWithoutDuplicatingItems(GameTestHelper h){
         var t=place(h,new BlockPos(3,2,3));t.getAccess().getInventory().setItem(0,new ItemStack(Items.DIRT,2));Restoration.save(t.getAccess());

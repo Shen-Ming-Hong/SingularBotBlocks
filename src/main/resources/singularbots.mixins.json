@@ -23,6 +23,7 @@
     "TeachingDamageJournalMixin",
     "TeachingLuaPauseMixin",
     "TeachingInventoryPermissionMixin",
+    "TeachingDropFullMixin",
     "JuniorEquipMixin",
     "JuniorMiningMixin",
     "JuniorDropsMixin"

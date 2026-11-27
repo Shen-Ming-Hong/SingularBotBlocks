@@ -12,7 +12,7 @@ class RemoteDiagnosticsTest {
         try(var en=new InputStreamReader(getClass().getResourceAsStream("/assets/singularbots/lang/en_us.json"),StandardCharsets.UTF_8);
             var zh=new InputStreamReader(getClass().getResourceAsStream("/assets/singularbots/lang/zh_tw.json"),StandardCharsets.UTF_8)){
             var english=JsonParser.parseReader(en).getAsJsonObject();var chinese=JsonParser.parseReader(zh).getAsJsonObject();
-            for(var failure:List.of("A teacher is demonstrating; editing is temporarily paused", "Movement obstructed","Too many ongoing turtle commands","Cannot mine an unbreakable block","Teacher locked this turtle","Command cancelled by stop or teacher lock","Save a snapshot first","Inventory interaction denied","Turtle command failed","No space for items","No items to drop","Program call depth exceeds 64","Choose a program to call","Only one start block is allowed","Break must be inside a loop",
+            for(var failure:List.of("A teacher is demonstrating; editing is temporarily paused", "Movement obstructed","Too many ongoing turtle commands","Cannot mine an unbreakable block","Teacher locked this turtle","Command cancelled by stop or teacher lock","Save a snapshot first","Inventory interaction denied","Turtle command failed","No space for items","No items to drop","The container in front is full","The container above is full","The container below is full","Program call depth exceeds 64","Choose a program to call","Only one start block is allowed","Break must be inside a loop",
                 "A program already has that name","Invalid program name","Program library is full","Version conflict: reload before saving")){
                 var message=RemoteDiagnostics.describe(failure);
                 assertFalse(message.key().isEmpty(),failure);assertEquals(failure,english.get(message.key()).getAsString());
@@ -20,6 +20,13 @@ class RemoteDiagnosticsTest {
             }
             assertEquals(english.keySet(),chinese.keySet(),"Language files must cover the same UI messages");
         }
+    }
+    @Test void aFullContainerIsNotTheRobotsFullInventory() {
+        assertEquals("The container in front is full",RemoteDiagnostics.containerFull("FORWARD"));
+        assertEquals("The container above is full",RemoteDiagnostics.containerFull("UP"));
+        assertEquals("The container below is full",RemoteDiagnostics.containerFull("DOWN"));
+        assertEquals("diagnostic.singularbots.container_full_front",RemoteDiagnostics.describe("edu-program:5: The container in front is full").key());
+        assertNotEquals(RemoteDiagnostics.describe("No space for items").key(),RemoteDiagnostics.describe("The container in front is full").key());
     }
     @Test void compilerChecksKeepTheirNamesAsArguments() {
         assertEquals(new RemoteDiagnostics.Message("diagnostic.singularbots.compile_unknown_function",List.of("挖礦"),"Unknown function: 挖礦"),RemoteDiagnostics.describe("Unknown function: 挖礦"));

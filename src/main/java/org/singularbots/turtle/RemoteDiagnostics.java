@@ -6,6 +6,14 @@ import java.util.Map;
 /** Recognised engine diagnostics only. Preserve arbitrary Lua/user errors verbatim. */
 public final class RemoteDiagnostics {
     private RemoteDiagnostics() { }
+    // A drop into a full container; CC: Tweaked says only "No space for items", which also means the robot itself is full.
+    private static final String CONTAINER_FULL_FRONT="The container in front is full";
+    private static final String CONTAINER_FULL_UP="The container above is full";
+    private static final String CONTAINER_FULL_DOWN="The container below is full";
+    /** The drop failure for a full container on the given side (CC InteractDirection name: FORWARD, UP or DOWN). */
+    public static String containerFull(String direction){
+        return switch(direction){case "UP"->CONTAINER_FULL_UP;case "DOWN"->CONTAINER_FULL_DOWN;default->CONTAINER_FULL_FRONT;};
+    }
     private static final Map<String,String> KEYS=Map.ofEntries(
         Map.entry("Too many ongoing turtle commands","diagnostic.singularbots.queue_full"),
         Map.entry("Movement obstructed","diagnostic.singularbots.movement_obstructed"),
@@ -14,6 +22,9 @@ public final class RemoteDiagnostics {
         Map.entry("No space for items","diagnostic.singularbots.no_space"),
         Map.entry("No items to take","diagnostic.singularbots.nothing_to_take"),
         Map.entry("No items to drop","diagnostic.singularbots.nothing_to_drop"),
+        Map.entry(CONTAINER_FULL_FRONT,"diagnostic.singularbots.container_full_front"),
+        Map.entry(CONTAINER_FULL_UP,"diagnostic.singularbots.container_full_up"),
+        Map.entry(CONTAINER_FULL_DOWN,"diagnostic.singularbots.container_full_down"),
         Map.entry("Cannot place in protected area","diagnostic.singularbots.place_protected"),
         Map.entry("Program call depth exceeds 64","diagnostic.singularbots.call_depth"),
         Map.entry("Expected boolean","diagnostic.singularbots.expected_boolean"),
