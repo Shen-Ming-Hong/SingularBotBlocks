@@ -276,7 +276,8 @@ public final class RemoteScreen extends AbstractContainerScreen<RemoteMenu> impl
         else{hoveredSlot=null;renderBg(g,partial,x,y);g.pose().pushPose();g.pose().translate(leftPos,topPos,0);renderLabels(g,x,y);g.pose().popPose();for(var r:renderables)r.render(g,x,y,partial);}
         if(camera!=null&&state.has("x"))g.drawString(font,state.get("x").getAsInt()+", "+state.get("y").getAsInt()+", "+state.get("z").getAsInt(),8,8,0xffffff);
         var shown=controlBlocked()?Component.translatable("remote.singularbots.teacher_demonstrating",state.getAsJsonObject("takeover").get("teacher").getAsString()):diagnostic;
-        if(!shown.getString().isEmpty()){int available=Math.max(80,leftPos-16);g.fill(6,height-40,8+available,height-8,0xe0202020);g.drawWordWrap(font,shown,8,height-38,available,0xffffaaaa);}
+        // The box grows with the wrapped message, so a long reason is never cut off at the bottom.
+        if(!shown.getString().isEmpty()){int available=Math.max(80,leftPos-16);var lines=font.split(shown,available);int tall=Math.max(32,lines.size()*font.lineHeight+4),top=Math.max(4,height-8-tall);g.fill(6,top,8+available,height-8,0xe0202020);int y0=top+2;for(var line:lines){g.drawString(font,line,8,y0,0xffffaaaa,false);y0+=font.lineHeight;}}
     }
     private boolean hasSnapshot(){return state.has("hasSnapshot")&&state.get("hasSnapshot").getAsBoolean();}
 }

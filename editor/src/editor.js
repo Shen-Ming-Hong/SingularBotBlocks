@@ -39,7 +39,9 @@ let lastErrorLine=0,lastErrorProgram='',runtimeError='',highlightedSource;
 function highlightLua(line=0){const source=$('luaEditor').value;if(source===highlightedSource&&line===lastErrorLine)return;highlightedSource=source;$('luaLineHighlight').replaceChildren(...source.split('\n').map((text,index)=>{const row=document.createElement('span');row.textContent=text||'\u200b';row.className=index+1===line?'error-line':'';return row;}));$('luaLineHighlight').scrollTop=$('luaEditor').scrollTop;$('luaLineHighlight').scrollLeft=$('luaEditor').scrollLeft;if(line&&line!==lastErrorLine){$('luaEditor').scrollTop=Math.max(0,(line-4)*parseFloat(getComputedStyle($('luaEditor')).lineHeight));$('luaLineHighlight').scrollTop=$('luaEditor').scrollTop;}lastErrorLine=line;}
 $('luaEditor').onscroll=()=>{$('luaLineHighlight').scrollTop=$('luaEditor').scrollTop;$('luaLineHighlight').scrollLeft=$('luaEditor').scrollLeft;};
 const refreshPreview=()=>{try{if(luaAllowed)$('preview').textContent=program?.mode==='lua'?$('luaEditor').value:preview(workspace);highlightLua(program?.mode==='lua'&&program.id===lastErrorProgram?lastErrorLine:0);}catch(e){setStatus(e.message,true);}};
-function display(p){loading=true;clearTimeout(timer);program=p;setProgramLibrary(libraryPrograms,p?.id);$('programName').value=p?.name||'';const lua=p?.mode==='lua';$('modeTag').dataset.mode=lua?'lua':'blocks';$('modeTag').textContent=lua?'Lua':tr('積木','Blocks');$('workbench').style.display=lua?'none':'block';$('codePane').style.display=lua?'block':'none';editingPolicy();$('convert').disabled=!connected||lua;if(lua)$('luaEditor').value=p.source||'';else loadWorkspace(workspace,p?.workspace||{blocks:{languageVersion:0,blocks:[]}});dirty=false;loading=false;
+// The program name as last shown or typed, to notice a change that arrived without an input event.
+let nameSeen='';
+function display(p){loading=true;clearTimeout(timer);program=p;setProgramLibrary(libraryPrograms,p?.id);$('programName').value=nameSeen=p?.name||'';const lua=p?.mode==='lua';$('modeTag').dataset.mode=lua?'lua':'blocks';$('modeTag').textContent=lua?'Lua':tr('積木','Blocks');$('workbench').style.display=lua?'none':'block';$('codePane').style.display=lua?'block':'none';editingPolicy();$('convert').disabled=!connected||lua;if(lua)$('luaEditor').value=p.source||'';else loadWorkspace(workspace,p?.workspace||{blocks:{languageVersion:0,blocks:[]}});dirty=false;loading=false;
  // A program saved before the start block existed gets one above its topmost stack; that change is saved like an edit.
  if(p&&!lua&&!takeover.writeBlocked){ensureStartBlock(workspace);markLooseStacks(workspace);clampSlotNumbers(workspace);}syncSave();takeover.refresh();refreshPreview();Blockly.svgResize(workspace);}
 // Beginner worlds (teacher setting lua=false) show no Lua anywhere. Only a teacher with sharing on sees the send bar:
@@ -55,7 +57,9 @@ const applyPolicy=data=>{visualEditor=data.visualEditor;luaAllowed=data.lua;shar
 function placeholder(text){const option=new Option(text,'',true,true);option.hidden=option.disabled=true;return option;}
 async function library(){if(!connected)return;const data=await request('programList');applyPolicy(data);savedSelection=data.selected||'';libraryPrograms=data.programs;setProgramLibrary(libraryPrograms,program?.id);if(program?.mode==='blocks')refreshProgramCalls(workspace);$('programs').replaceChildren(placeholder(tr('程式庫','Library')),...data.programs.map(p=>new Option(p.name,p.id)));if(program)$('programs').value=program.id;return data.programs;}
 
-function content(){return {name:$('programName').value,mode:program.mode,...(program.mode==='lua'?{source:$('luaEditor').value}:{workspace:workspaceJSON()})};}
+// Only the name the student has committed is saved: input-method text still being composed in the field is left out.
+function committedName(){const field=$('programName'),value=field.value;if(preedit?.el!==field)return value;return value.slice(0,preedit.start)+value.slice(preedit.end);}
+function content(){return {name:committedName(),mode:program.mode,...(program.mode==='lua'?{source:$('luaEditor').value}:{workspace:workspaceJSON()})};}
 // A synced draft equals the server copy; only an unsynced one (failed save or close) is offered for recovery.
 async function backup(synced=false){if(connected&&program){recoveredDraft={version:1,workspace:program.mode==='blocks'?workspaceJSON():{},program:{...program,...content()},locale,synced};await request('saveRecovery',{draft:recoveredDraft});if(synced)$('recover').hidden=true;}}
 function syncSave(){$('save').disabled=!dirty;$('save').dataset.icon=dirty?'save':'check';$('save').textContent=dirty?tr('儲存','Save'):tr('已儲存','Saved');}
@@ -79,7 +83,9 @@ function suggest(){
  const checks=[...new Set(missing.flatMap(i=>i.connection.getCheck()||[tr('值或動作','value or action')]))];
  $('suggestion').textContent=missing.length?tr('可接上積木：','Connect blocks: ')+checks.map(c=>({Number:tr('數字','Number'),Boolean:tr('是／否','Boolean'),String:tr('文字','String')}[c]||c)).join(', '):'';
 }
-workspace.addChangeListener(event=>{if(event.type===Blockly.Events.SELECTED){selectedBlock=event.newElementId||'';suggest();}if(!event.isUiEvent){if(!loading&&program?.mode!=='lua'){markLooseStacks(workspace);clampSlotNumbers(workspace);}changed();suggest();}});$('luaEditor').oninput=changed;$('programName').oninput=changed;
+workspace.addChangeListener(event=>{if(event.type===Blockly.Events.SELECTED){selectedBlock=event.newElementId||'';suggest();}if(!event.isUiEvent){if(!loading&&program?.mode!=='lua'){markLooseStacks(workspace);clampSlotNumbers(workspace);}changed();suggest();}});$('luaEditor').oninput=changed;$('programName').oninput=()=>{nameSeen=$('programName').value;changed();};$('programName').onchange=$('programName').oninput;
+// Last resort for the program name: any committed change that reached the field without an input event is saved too.
+setInterval(()=>{const field=$('programName');if(!program||loading||preedit?.el===field||field.readOnly||field.value===nameSeen)return;nameSeen=field.value;changed();},400);
 const safely=fn=>async(...args)=>{try{await fn(...args);}catch(e){setStatus(e.message,true);}};
 $('save').onclick=safely(save);
 $('history').onclick=safely(async()=>{await save();const data=await request('programHistory');$('historyEntries').textContent=historyText(data.records,libraryPrograms,tr)||tr('尚無紀錄','No activity yet');$('historyDialog').showModal();});
@@ -243,7 +249,12 @@ const textField=el=>el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')?el:null;
 // committed or cancelled. setRangeText fires no input event, so autosave and name checks never see the unfinished word.
 let preedit=null;
 function clearPreedit(){if(!preedit)return;const {el,start,end}=preedit;preedit=null;if(el.isConnected)el.setRangeText('',start,end,'end');}
-window.cceduInsertText=text=>{clearPreedit();if(editableFocus())document.execCommand('insertText',false,text);};
+// Committed text from the game (Chinese and other non-ASCII characters) is typed like native input. If the browser inserts
+// it without an input event, or does not insert it at all, the field still changes and autosave still runs.
+window.cceduInsertText=text=>{clearPreedit();const el=editableFocus();if(!el)return;const field=textField(el),before=field?.value;let heard=false;const hear=()=>{heard=true;};
+ el.addEventListener?.('input',hear);try{document.execCommand('insertText',false,text);}finally{el.removeEventListener?.('input',hear);}
+ if(!field||heard||typeof field.setRangeText!=='function')return;if(field.value===before)field.setRangeText(field.tagName==='INPUT'?text.replace(/\r?\n/g,' '):text,field.selectionStart,field.selectionEnd,'end');
+ if(field.value!==before&&typeof field.dispatchEvent==='function')field.dispatchEvent(new Event('input',{bubbles:true}));};
 // QA only (-Dsingularbots.inputTrace=true in the game): reports what mouse and key input reaches the page, so a
 // background test shows whether a click arrived twice, where it landed and which category it opened or closed.
 function installInputTrace(){

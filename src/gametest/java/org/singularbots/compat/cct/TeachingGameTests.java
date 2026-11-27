@@ -378,6 +378,17 @@ public final class TeachingGameTests {
             """).getAsJsonObject();var id=UUID.randomUUID();var sub=UUID.randomUUID();var store=ProgramService.store(h.getLevel());store.save(t.libraryId(),id,0,main);store.save(t.libraryId(),sub,0,bad);operation(owner,t,id,"programRun");
         h.succeedWhen(()->{var state=t.runtime().json();h.assertTrue(state.get("status").getAsString().equals("error"),"Runtime error pending: "+state);h.assertTrue(state.get("programId").getAsString().equals(sub.toString()),"Wrong library source");h.assertTrue(state.get("blockId").getAsString().equals("bad-expression"),"Wrong failing expression ID");h.getLevel().getServer().getPlayerList().remove(owner);});
     }
+    @GameTest(template="empty",timeoutTicks=160)
+    public static void missingLibraryProgramIsReportedWithoutTheStartupScriptPath(GameTestHelper h)throws Exception{
+        var owner=h.makeMockServerPlayerInLevel();NetworkRegistry.configureMockConnection(owner.connection.getConnection());var t=place(h,new BlockPos(3,2,3));var pos=t.getBlockPos().getCenter();owner.teleportTo(pos.x,pos.y,pos.z);((dan200.computercraft.shared.turtle.core.TurtleBrain)t.getAccess()).setOwningPlayer(owner.getGameProfile());RemoteService.open(owner,t);
+        var main=com.google.gson.JsonParser.parseString("""
+            {"name":"main","mode":"blocks","workspace":{"blocks":{"blocks":[{"type":"ccedu_start","id":"missing-start","next":{"block":{"type":"ccedu_call","id":"missing-call","fields":{"NAME":"砍整顆樹"}}}}]}}}
+            """).getAsJsonObject();var id=UUID.randomUUID();ProgramService.store(h.getLevel()).save(t.libraryId(),id,0,main);operation(owner,t,id,"programRun");
+        h.succeedWhen(()->{var state=t.runtime().json();h.assertTrue(state.get("status").getAsString().equals("error"),"Runtime error pending: "+state);var error=state.get("error").getAsString();
+            h.assertFalse(error.contains("singularbots.lua"),"Startup script path shown: "+error);
+            var message=org.singularbots.turtle.RemoteDiagnostics.describe(error);h.assertTrue(message.key().equals("diagnostic.singularbots.library_missing")&&message.arguments().equals(java.util.List.of("砍整顆樹")),"Not the translated missing-program message: "+error);
+            h.getLevel().getServer().getPlayerList().remove(owner);});
+    }
     @GameTest(template="empty",timeoutTicks=120)
     public static void actualRightClickBindsRemoteAndReopensAfterMovement(GameTestHelper h){
         var owner=h.makeMockServerPlayerInLevel();NetworkRegistry.configureMockConnection(owner.connection.getConnection());var t=place(h,new BlockPos(3,2,3));var origin=t.getBlockPos();var pos=origin.getCenter();owner.teleportTo(pos.x,pos.y,pos.z);((dan200.computercraft.shared.turtle.core.TurtleBrain)t.getAccess()).setOwningPlayer(owner.getGameProfile());

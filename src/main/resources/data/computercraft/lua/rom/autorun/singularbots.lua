@@ -33,7 +33,9 @@ end
 edu.callProgram = function(name)
   calls = calls + 1
   if calls > 64 then error("Program call depth exceeds 64", 2) end
-  local source = edu.librarySource(name)
+  -- A missing program is the caller's mistake: report it at the calling block or line, not inside this file.
+  local found, source = pcall(edu.librarySource, name)
+  if not found then error((tostring(source):gsub("^[^:]*:%d+: ", "", 1)), 2) end
   edu.enterProgram(name)
   local fn, message = load(source, "@edu:" .. name, "t", _ENV)
   if not fn then error(message, 2) end

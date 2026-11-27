@@ -120,7 +120,8 @@ public final class RemoteDiagnostics {
         java.util.regex.Pattern.compile("^Malformed workspace: (.+)$",java.util.regex.Pattern.DOTALL),"diagnostic.singularbots.compile_malformed_workspace");
     // A turtle or runtime failure raised inside a student's program arrives as "edu-program:12: Movement obstructed"
     // (or "edu:<library program>:3: ..."); the editor already points at the block or line, so only the reason is shown.
-    private static final java.util.regex.Pattern LOCATION=java.util.regex.Pattern.compile("^(?:edu-program|edu:.+?):\\d+: (.+)$",java.util.regex.Pattern.DOTALL);
+    // A failure raised by the mod's own startup script ("rom/autorun/singularbots.lua:36: ...") never shows that path either.
+    private static final java.util.regex.Pattern LOCATION=java.util.regex.Pattern.compile("^(?:edu-program|edu:.+?|(?:\\S*/)?singularbots\\.lua):\\d+: (.+)$",java.util.regex.Pattern.DOTALL);
     // Messages that end in a name, coordinates or an I/O reason, which stays as the argument.
     private static final Map<String,String> PREFIXES=Map.of("Restoration conflict at ","restore_at","Teacher permission denied restoration at ","restore_denied_at",
         "Library program not found: ","library_missing",

@@ -41,6 +41,13 @@ class RemoteDiagnosticsTest {
         assertEquals(new RemoteDiagnostics.Message("diagnostic.singularbots.library_missing",List.of("挖礦"),"Library program not found: 挖礦"),RemoteDiagnostics.describe("Library program not found: 挖礦"));
         assertEquals(List.of("disk full"),RemoteDiagnostics.describe("Activity history could not be saved; programs remain stored: disk full").arguments());
     }
+    @Test void startupScriptPathIsNotShownForAMissingProgram() {
+        for(String raw:new String[]{"rom/autorun/singularbots.lua:36: Library program not found: 砍整顆樹","/rom/autorun/singularbots.lua:36: Library program not found: 砍整顆樹","edu-program:7: Library program not found: 砍整顆樹","edu:長大了才砍:3: Library program not found: 砍整顆樹"}){
+            var message=RemoteDiagnostics.describe(raw);
+            assertEquals("diagnostic.singularbots.library_missing",message.key(),raw);
+            assertEquals(List.of("砍整顆樹"),message.arguments(),raw);
+        }
+    }
     @Test void restorationCoordinatesRemainAnArgument() {
         var message=RemoteDiagnostics.describe("Restoration conflict at -12, 64, 90");
         assertEquals("diagnostic.singularbots.restore_at",message.key());

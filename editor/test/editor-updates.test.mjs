@@ -275,6 +275,31 @@ test('input-method text is composed inside the focused text field and replaced b
  assert.deepEqual(reports.at(-1),{op:'imeCaret',x:31,y:20,height:30});
 });
 
+test('committed Chinese text always reaches autosave, even when the browser drops the insert or its input event',()=>{
+ const events=[];let mode='silent';
+ const field={tagName:'INPUT',type:'text',value:'我',selectionStart:1,selectionEnd:1,isConnected:true,listeners:[],
+  addEventListener(type,fn){this.listeners.push(fn);},removeEventListener(type,fn){this.listeners=this.listeners.filter(f=>f!==fn);},
+  setRangeText(text,start,end){this.value=this.value.slice(0,start)+text+this.value.slice(end);this.selectionStart=this.selectionEnd=start+text.length;},
+  dispatchEvent(e){events.push(e.type);for(const fn of this.listeners)fn(e);}};
+ const context={window:{},Event:class{constructor(type){this.type=type;}},document:{addEventListener(){},activeElement:field,
+  execCommand:(cmd,ui,text)=>{if(mode==='fails')return false;field.setRangeText(text,field.selectionStart,field.selectionEnd);if(mode==='normal')for(const fn of field.listeners)fn({type:'input'});return true;}}};
+ runInNewContext(section('const editableFocus=','window.cceduSaveAndClose='),context);
+ // Inserted but no input event: one is sent so the name is saved.
+ context.window.cceduInsertText('的');assert.equal(field.value,'我的');assert.deepEqual(events,['input']);
+ // Not inserted at all: the text is put in place and announced.
+ mode='fails';context.window.cceduInsertText('砍');assert.equal(field.value,'我的砍');assert.deepEqual(events,['input','input']);
+ // A normal insert is not announced twice.
+ mode='normal';context.window.cceduInsertText('樹');assert.equal(field.value,'我的砍樹');assert.deepEqual(events,['input','input']);
+});
+
+test('the saved program name leaves out input-method text still being composed',()=>{
+ const field={value:'我的ㄎㄢˇ'};
+ const context={$:()=>field,preedit:{el:field,start:2,end:5}};
+ runInNewContext(section('// Only the name the student has committed','function content()')+';this.committedName=committedName;',context);
+ assert.equal(context.committedName(),'我的');
+ context.preedit=null;field.value='我的砍樹程式';assert.equal(context.committedName(),'我的砍樹程式');
+});
+
 test('automatic saving waits until a dragged block is dropped',()=>{
  const timers=[];let saves=0,dragging=true;
  const context={loading:false,editVersion:0,dirty:false,ready:true,smokeTesting:false,timer:0,
