@@ -49,6 +49,24 @@ test('preparation waits for a drag or composition and acknowledges only after th
  assert.equal(started,1);assert.equal(f.workspace.options.readOnly,true);assert.deepEqual(f.calls,[]);
  finishSave();await pending;assert.deepEqual(f.calls,[['ack','token',true]]);f.workspace.dispose();
 });
+test('a block dropped as the handoff starts is saved before the acknowledgement (specs/tla/takeover-drain counterexample C)',async()=>{
+ let dirty=false,savedDirty=null;const f=fixture({save:async()=>{savedDirty=dirty;dirty=false;}});
+ // editor.js changed(): an edit is ignored while writing is blocked, unless the handoff is draining.
+ f.workspace.addChangeListener(e=>{if(!e.isUiEvent&&!(f.takeover.writeBlocked&&!f.takeover.draining))dirty=true;});
+ const block=f.workspace.newBlock('math_number');await new Promise(resolve=>setTimeout(resolve,10));dirty=false;
+ f.busy(true);const pending=f.takeover.prepare(active(1,{phase:'preparing',drain:true}));
+ // The drop: the program changes and the drag ends now; Blockly sends the change event a moment later (a headless workspace queues a field change the same way as a move).
+ block.setFieldValue(7,'NUM');f.busy(false);
+ await pending;assert.equal(savedDirty,true,'the dropped block was not saved');assert.deepEqual(f.calls,[['ack','token',true]]);f.workspace.dispose();
+});
+test('an earlier handoff finishing late does not end the draining of a newer one',async()=>{
+ let finishSave;const f=fixture({save:()=>new Promise(resolve=>finishSave=resolve)});
+ const first=f.takeover.prepare(active(1,{phase:'preparing',drain:true,token:'first'}));await new Promise(resolve=>setTimeout(resolve,20));
+ f.busy(true);const second=f.takeover.prepare(active(3,{phase:'preparing',drain:true,token:'second'}));
+ finishSave();await first;const stillDraining=f.takeover.draining;
+ f.busy(false);await new Promise(resolve=>setTimeout(resolve,60));finishSave();await second;f.workspace.dispose();
+ assert.deepEqual(f.calls,[['ack','first',true],['ack','second',true]]);assert.equal(stillDraining,true,'the first handoff ended the second one\'s draining');assert.equal(f.takeover.draining,false);
+});
 test('failed saving cancels the handoff without reloading over the student draft',async()=>{
  const f=fixture({save:async()=>{throw new Error('Version conflict');}});
  await f.takeover.prepare(active(1,{phase:'preparing',drain:true}));assert.deepEqual(f.calls,[['ack','token',false]]);

@@ -503,6 +503,31 @@ public final class TeachingGameTests {
             server.getPlayerList().deop(owner.getGameProfile());
         }finally{advancedClass(h);server.getPlayerList().remove(owner);}h.succeed();
     }
+    /** specs/tla/program-save counterexample A: renaming a program rewrites its callers, and an editor showing a caller must be told. */
+    @GameTest(template="empty")
+    public static void renamingAProgramAnnouncesTheRewrittenCallerToOtherEditors(GameTestHelper h)throws Exception{
+        var server=h.getLevel().getServer();var student=h.makeMockServerPlayerInLevel();var teacher=h.makeMockServerPlayerInLevel();for(var p:List.of(student,teacher))NetworkRegistry.configureMockConnection(p.connection.getConnection());
+        var robot=place(h,new BlockPos(2,2,2));((dan200.computercraft.shared.turtle.core.TurtleBrain)robot.getAccess()).setOwningPlayer(student.getGameProfile());
+        for(var p:List.of(student,teacher)){var pos=robot.getBlockPos().getCenter();p.teleportTo(pos.x,pos.y,pos.z);}RemoteService.track(robot);
+        server.getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(teacher.getGameProfile(),2,false));
+        try{
+            RemoteService.open(student,robot);var callee=UUID.randomUUID();var caller=UUID.randomUUID();
+            var dig=com.google.gson.JsonParser.parseString("""
+                {"op":"programSave","revision":0,"program":{"name":"挖礦","mode":"blocks","workspace":{"blocks":{"blocks":[{"type":"ccedu_turtle_command","id":"dig","fields":{"COMMAND":"up"}}]}}}}
+                """).getAsJsonObject();dig.addProperty("id",callee.toString());ProgramService.handle(student,robot,dig);
+            var main=com.google.gson.JsonParser.parseString("""
+                {"op":"programSave","revision":0,"program":{"name":"主程式","mode":"blocks","workspace":{"blocks":{"blocks":[{"type":"ccedu_call","id":"call","fields":{"NAME":"挖礦"}}]}}}}
+                """).getAsJsonObject();main.addProperty("id",caller.toString());ProgramService.handle(student,robot,main);
+            RemoteService.open(teacher,robot);var inspect=new com.google.gson.JsonObject();inspect.addProperty("op","programInspect");inspect.addProperty("id",caller.toString());
+            long shown=ProgramService.handle(teacher,robot,inspect).getAsJsonObject("program").get("revision").getAsLong();
+            RemoteService.open(student,robot);dig.addProperty("revision",1);dig.getAsJsonObject("program").addProperty("name","挖礦2");ProgramService.handle(student,robot,dig);
+            RemoteService.open(teacher,robot);var state=new com.google.gson.JsonObject();state.addProperty("op","programState");state.addProperty("id",caller.toString());
+            var polled=ProgramService.handle(teacher,robot,state);
+            h.assertTrue(polled.has("revision")&&polled.get("revision").getAsLong()>shown,"An editor showing the caller is not told that the rename rewrote it");
+            var latest=ProgramService.handle(teacher,robot,inspect).getAsJsonObject("program");
+            h.assertTrue(latest.get("revision").getAsLong()==polled.get("revision").getAsLong()&&latest.get("workspace").toString().contains("挖礦2"),"The announced revision is not the rewritten caller");
+        }finally{server.getPlayerList().deop(teacher.getGameProfile());for(var p:List.of(student,teacher))server.getPlayerList().remove(p);}h.succeed();
+    }
     @GameTest(template="empty")
     public static void teacherGuidesStudentRobotAndStudentEditorSeesTheSavedEdit(GameTestHelper h)throws Exception{
         var server=h.getLevel().getServer();var student=h.makeMockServerPlayerInLevel();var teacher=h.makeMockServerPlayerInLevel();for(var p:List.of(student,teacher))NetworkRegistry.configureMockConnection(p.connection.getConnection());

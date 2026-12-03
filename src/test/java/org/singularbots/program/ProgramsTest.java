@@ -93,7 +93,10 @@ class ProgramsTest {
         store.save(turtle,caller,0,calls);
         store.save(turtle,unrelated,0,json("{\"name\":\"別的\",\"mode\":\"blocks\",\"workspace\":{\"blocks\":{\"blocks\":[{\"type\":\"ccedu_call\",\"id\":\"c3\",\"fields\":{\"NAME\":\"種樹\"}}]}}}"));
         store.save(turtle,lua,0,json("{\"name\":\"Lua\",\"mode\":\"lua\",\"source\":\"edu.callProgram('砍樹')\"}"));
+        assertTrue(store.rewritten().isEmpty(),"plain saves rewrite nothing");
         store.save(turtle,helper,1,json("{\"name\":\"砍樹加種樹\",\"mode\":\"lua\",\"source\":\"turtle.dig()\"}"));
+        // specs/tla/program-save counterexample A: the service announces these revisions so other editors follow.
+        assertEquals(java.util.List.of(caller.toString()+"@2"),store.rewritten().stream().map(r->r.get("id").getAsString()+"@"+r.get("revision").getAsLong()).toList());
         var reloaded=new ProgramStore(dir);var rewritten=reloaded.load(turtle,caller);
         assertEquals(2,rewritten.get("revision").getAsInt(),"the caller is saved as a new revision");
         var text=rewritten.get("workspace").toString();assertTrue(text.contains("\"NAME\":\"砍樹加種樹\""),text);assertTrue(text.contains("\"NAME\":\"種樹\""),"other calls keep their names");assertFalse(text.contains("\"NAME\":\"砍樹\""),text);

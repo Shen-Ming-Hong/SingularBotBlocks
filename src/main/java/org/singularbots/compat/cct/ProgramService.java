@@ -52,7 +52,9 @@ public final class ProgramService {
             case "programList" -> {result.add("programs",visible(s.list(t.libraryId()),lua));policy(result,settings,player);result.addProperty("selected",t.selectedProgram()==null?"":t.selectedProgram().toString());result.addProperty("visualEditor",settings.visualEditor());}
             case "programLoad" -> {result.add("program",visible(s.load(t.libraryId(),id(request)),lua));t.selectProgram(id(request));}
             case "programInspect" -> result.add("program",visible(s.load(t.libraryId(),id(request)),lua));
-            case "programSave" -> {var saved=s.save(t.libraryId(),id(request),request.get("revision").getAsLong(),request.getAsJsonObject("program"));result.add("program",saved);REVISIONS.put(t.libraryId()+"/"+id(request),saved.get("revision").getAsLong());t.selectProgram(id(request));try{ProgramStore.compile(saved);}catch(WorkspaceCompiler.Invalid invalid){result.addProperty("compileError",invalid.getMessage());result.addProperty("blockId",invalid.blockId);}}
+            case "programSave" -> {var saved=s.save(t.libraryId(),id(request),request.get("revision").getAsLong(),request.getAsJsonObject("program"));result.add("program",saved);REVISIONS.put(t.libraryId()+"/"+id(request),saved.get("revision").getAsLong());
+                // A rename also saved every program that calls it; an editor showing one of those must see its new revision and follow it.
+                for(var caller:s.rewritten())REVISIONS.put(t.libraryId()+"/"+caller.get("id").getAsString(),caller.get("revision").getAsLong());t.selectProgram(id(request));try{ProgramStore.compile(saved);}catch(WorkspaceCompiler.Invalid invalid){result.addProperty("compileError",invalid.getMessage());result.addProperty("blockId",invalid.blockId);}}
             case "programDelete" -> {s.delete(t.libraryId(),id(request),request.get("revision").getAsLong());if(id(request).equals(t.selectedProgram()))t.selectProgram(null);}
             case "programCompile" -> {var compiled=ProgramStore.compile(s.load(t.libraryId(),id(request)),false);result.addProperty("lua",compiled.lua());}
             case "programRun","programStep" -> {

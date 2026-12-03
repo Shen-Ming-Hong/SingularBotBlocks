@@ -38,6 +38,9 @@ public final class ProgramStore {
         .thenComparing(r->r.get("name").getAsString()).thenComparing(r->r.get("id").getAsString());
     @FunctionalInterface interface Publisher { void move(Path from,Path to)throws IOException; }
     private final Publisher publisher;
+    /** Other programs this store saved while renaming one (their call blocks were rewritten), so the caller can announce their new revisions too. */
+    private final List<JsonObject> rewritten=new ArrayList<>();
+    public List<JsonObject> rewritten(){return List.copyOf(rewritten);}
     public ProgramStore(Path root){this(root,(from,to)->Files.move(from,to,StandardCopyOption.ATOMIC_MOVE));}
     ProgramStore(Path root,Publisher publisher){this.root=root;this.publisher=publisher;}
     private Path path(UUID turtle,UUID program){return root.resolve(turtle.toString()).resolve(program+".json");}
@@ -117,7 +120,7 @@ public final class ProgramStore {
             if(!renameCalls(other.get("workspace"),name->name.equals(oldName)?newName:name))continue;
             var input=new JsonObject();input.addProperty("name",other.get("name").getAsString());input.addProperty("mode","blocks");input.add("workspace",other.get("workspace"));if(other.has("dependencies"))input.add("dependencies",other.get("dependencies"));
             // The rename itself is already on disk; one caller that cannot be rewritten must not fail the student's save.
-            try{save(turtle,UUID.fromString(other.get("id").getAsString()),other.get("revision").getAsLong(),input);}catch(IOException|RuntimeException kept){/* that program keeps its old call */}
+            try{rewritten.add(save(turtle,UUID.fromString(other.get("id").getAsString()),other.get("revision").getAsLong(),input));}catch(IOException|RuntimeException kept){/* that program keeps its old call */}
         }
     }
     /** Applies {@code rename} to the NAME of every call block in a workspace, in place; true when any name changed. */

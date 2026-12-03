@@ -1,7 +1,9 @@
 // A handoff freezes input before draining saves; releasing restores input only after the latest server copy is loaded.
 // While the robot runs or pauses in the program on screen, the same lock keeps its blocks for viewing only: the student can scroll,
 // zoom and follow the highlighted step, and edits again once the run stops or ends in an error.
-export function installTakeover({document,workspace,tr,busy,save,reload,ack,status,freeze=()=>{},restore=()=>{},visual,compact,running=()=>false}){
+// Blockly sends a drop's change event one frame later (requestAnimationFrame, then setTimeout 0); waiting the same way lets it reach changed() first.
+const nextFrame=()=>new Promise(resolve=>{const later=()=>setTimeout(resolve,0);try{requestAnimationFrame(later);}catch{later();}});
+export function installTakeover({document,workspace,tr,busy,save,reload,ack,status,freeze=()=>{},restore=()=>{},visual,compact,running=()=>false,settle=nextFrame}){
  let state={epoch:-1,phase:'',writeBlocked:false,controlBlocked:false},syncing=false,needsSync=false,preparing='',draining=false,wasBlocked=false,button;
  const disabled=new Map();
  const block=(id,yes)=>{const node=el(id);if(yes){if(!disabled.has(id))disabled.set(id,node.disabled);node.disabled=true;}else if(disabled.has(id)){node.disabled=disabled.get(id);disabled.delete(id);}};
@@ -34,11 +36,15 @@ export function installTakeover({document,workspace,tr,busy,save,reload,ack,stat
  }
  async function prepare(next){
   update(next);if(!next.token||preparing===next.token)return;preparing=next.token;
+  // Draining starts at once, not after the drag: the drop's change arrives after busy() turns false and must still mark the program unsaved
+  // (specs/tla/takeover-drain counterexample C).
+  draining=true;
   try{
    while(busy()){await new Promise(resolve=>setTimeout(resolve,30));if(state.token!==next.token||state.phase!=='preparing')return;}
    if(state.token!==next.token||state.phase!=='preparing')return;
-   draining=true;refresh();await save();await ack(next.token,true);
-  }catch(e){status(e.message,true);await ack(next.token,false);}finally{draining=false;preparing='';refresh();}
+   refresh();await settle();await save();await ack(next.token,true);
+  // A newer takeover may have started its own prepare() meanwhile; only the current one ends draining.
+  }catch(e){status(e.message,true);await ack(next.token,false);}finally{if(preparing===next.token){draining=false;preparing='';}refresh();}
  }
  return {update,prepare,refresh,setToggle:fn=>{requestToggle=fn;},get writeBlocked(){return write();},get controlBlocked(){return control();},get draining(){return draining;}};
 }
